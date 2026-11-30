@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import type { PendingArrivalsState } from '@/hooks/use-pending-arrivals';
 import type { PendingArrival } from '@/types/arrival';
@@ -21,6 +23,8 @@ const meta = (arrival: PendingArrival) =>
  * arrived: the guard can't start the shift until then. Nothing is shown when no one is waiting.
  */
 export function ArrivalsBanner({ arrivals }: { arrivals: PendingArrivalsState }) {
+  // The guard whose arrival is being confirmed: it lets them start the shift, so the client is asked first.
+  const [asking, setAsking] = useState<PendingArrival | null>(null);
   if (arrivals.items.length === 0) return null;
   return (
     <View className="gap-3" accessibilityLiveRegion="polite">
@@ -49,10 +53,25 @@ export function ArrivalsBanner({ arrivals }: { arrivals: PendingArrivalsState })
             title="Confirm arrival"
             loading={arrivals.busyId === arrival.slotId}
             disabled={arrivals.busyId !== null}
-            onPress={() => arrivals.confirm(arrival)}
+            onPress={() => setAsking(arrival)}
           />
         </View>
       ))}
+
+      <ConfirmDialog
+        visible={asking !== null}
+        onClose={() => setAsking(null)}
+        title={`Confirm ${asking?.guardName ?? 'the guard'} is on site?`}
+        message={
+          asking
+            ? `Confirm only once you have seen them at ${asking.siteName || 'the site'}. They can start the shift straight after.`
+            : undefined
+        }
+        confirmLabel="Confirm arrival"
+        onConfirm={async () => {
+          if (asking) await arrivals.confirm(asking);
+        }}
+      />
     </View>
   );
 }

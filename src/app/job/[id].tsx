@@ -11,6 +11,7 @@ import { InfoCard } from '@/components/ui/info-card';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { useJobResponder } from '@/hooks/use-job-responder';
+import { useJobShift } from '@/hooks/use-job-shift';
 import { useRequestSite } from '@/hooks/use-request-site';
 import { useRoleArea } from '@/hooks/use-session';
 import { getGuardJob, JOB_STATUS_LABELS, jobActions } from '@/services/guard-jobs';
@@ -45,6 +46,8 @@ export default function JobScreen() {
   const isClient = useRoleArea() === 'client';
   const actions = job && !isClient ? jobActions(job) : [];
   const throughShifts = job ? job.scope === 'shift_replacement' || (job.scope === 'request' && job.hasSchedule) : false;
+  // The client follows its work through the shift too: who is on it, check-ins, the roster.
+  const shiftId = useJobShift(job, isClient);
 
   return (
     <Screen>
@@ -132,12 +135,23 @@ export default function JobScreen() {
             </Card>
           ) : null}
 
-          {job.requestId ? (
-            <Button
-              title="View request details"
-              variant="secondary"
-              onPress={() => router.push({ pathname: '/request/[id]', params: { id: job.requestId } })}
-            />
+          {job.requestId || shiftId ? (
+            <View className="gap-3">
+              {shiftId ? (
+                <Button
+                  title="View shift details"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/shift/[id]', params: { id: shiftId } })}
+                />
+              ) : null}
+              {job.requestId ? (
+                <Button
+                  title="View request details"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/request/[id]', params: { id: job.requestId } })}
+                />
+              ) : null}
+            </View>
           ) : null}
         </ScrollView>
       ) : (

@@ -48,11 +48,25 @@ export type ShiftSlot = {
   assignmentId: string;
   coverageIndex: number;
   rosterDueAt: Date | null;
+  /** When a named guard was put on the position. */
+  rosteredAt: Date | null;
   arrivedAt: Date | null;
   confirmedAt: Date | null;
   startedAt: Date | null;
   completedAt: Date | null;
+  /** When the guard reported leave or being unavailable for this shift. */
+  unavailableAt: Date | null;
+  /** When the guard was confirmed as a no-show. */
+  noShowAt: Date | null;
+  /** True when the position was opened to replace another one on the shift. */
+  isReplacement: boolean;
 };
+
+/** How serious a position's latest activity is, which sets the colour of its note. */
+export type SlotActivityTone = 'danger' | 'warning' | 'active' | 'neutral';
+
+/** What has happened on a position, in words: a sentence, when it happened, and how serious it is. */
+export type SlotActivity = { summary: string; detail: string; tone: SlotActivityTone };
 
 export type GuardShiftDetail = { shift: GuardShift; slots: ShiftSlot[] };
 

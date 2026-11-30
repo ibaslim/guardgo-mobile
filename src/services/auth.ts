@@ -1,5 +1,6 @@
 import { ENDPOINTS } from '@/constants/endpoints';
 import { api, ApiError, clearSession, setAccessToken } from '@/services/api';
+import { revokePush } from '@/services/push';
 import type { InviteContext, RegisterPayload, TokenResponse, VerificationCredentials } from '@/types/auth';
 
 /** A login problem that isn't an HTTP error, with a message that can be shown to the user. */
@@ -102,6 +103,8 @@ export async function login(username: string, password: string) {
 }
 
 export async function logout() {
+  // First, while the session can still tell the server whose device this is.
+  await revokePush();
   try {
     await api.post(ENDPOINTS.auth.logout);
   } catch {

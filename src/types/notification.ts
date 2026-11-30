@@ -17,6 +17,11 @@ export type AppNotification = {
   assignmentId: string;
   read: boolean;
   createdAt: Date | null;
+  /**
+   * Shown as a system notification even while the app is open (the server sets `push_foreground` on
+   * alerts that need action now, like a guard waiting for the client to confirm their arrival).
+   */
+  showWhileOpen: boolean;
 };
 
 export type NotificationsPage = {

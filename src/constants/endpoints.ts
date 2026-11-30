@@ -46,6 +46,14 @@ export const ENDPOINTS = {
     channel: '/api/pusher/channel',
     auth: '/api/pusher/auth',
   },
+  /**
+   * This device's Expo push token. POST register `{ token, platform }` after sign-in; POST revoke `{ token }`
+   * before logging out, while the session is still valid. Both answer 204.
+   */
+  push: {
+    register: '/api/push-tokens',
+    revoke: '/api/push-tokens/revoke',
+  },
   /** In-app notifications for the signed-in user. Under it: /latest, /unread-count, PATCH /read-all, PATCH /<id>/read. */
   notifications: {
     list: '/api/notifications',

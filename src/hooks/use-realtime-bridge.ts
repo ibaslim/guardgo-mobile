@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { fetchUnreadCount, listNotifications } from '@/services/notifications';
 import { startRealtime, stopRealtime, subscribeRealtimeEvents } from '@/services/realtime';
+import { isPushRegistered } from '@/services/push';
 import { toast } from '@/services/toast';
 
 /** How often to try connecting again if the first attempt failed (the server was out of reach, for instance). */
@@ -13,6 +14,8 @@ async function announce(id: string) {
     const { items } = await listNotifications(1, 'all');
     const found = items.find((item) => item.id === id);
     if (!found) return;
+    // Its push shows as a system notification even while the app is open; a toast would repeat it.
+    if (found.showWhileOpen && isPushRegistered()) return;
     const text = found.message ? `${found.title}: ${found.message}` : found.title;
     if (found.category === 'warning' || found.category === 'error') toast.warning(text);
     else toast.success(text);

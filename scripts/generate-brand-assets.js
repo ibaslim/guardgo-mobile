@@ -1,6 +1,6 @@
 /**
  * Generates every raster brand asset from assets/brand/logo.svg:
- *   icon.png, splash-icon.png, favicon.png, logo-mark.png and the android-icon-* set.
+ *   icon.png, splash-icon.png, favicon.png, logo-mark.png, notification-icon.png and the android-icon-* set.
  * Optional assets/brand/logo-mono.svg is used for the Android themed icon
  * (falls back to the logo's silhouette).
  *
@@ -29,6 +29,8 @@ const TARGETS = [
   ['android-icon-foreground.png', 512, 0.5, null, 'logo'],
   ['android-icon-background.png', 512, 0, LIGHT_BG, null],
   ['android-icon-monochrome.png', 432, 0.5, null, 'mono'],
+  // Status-bar icon for notifications (expo-notifications plugin). Android keeps only its alpha.
+  ['notification-icon.png', 96, 0.9, null, 'mono'],
 ];
 
 function sourceHash(files) {

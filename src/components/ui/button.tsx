@@ -1,20 +1,9 @@
-import { useEffect, useState } from 'react';
 import { ActivityIndicator, View, type PressableProps } from 'react-native';
-import Animated, {
-  Easing,
-  Extrapolation,
-  cancelAnimation,
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { useCSSVariable } from 'uniwind';
 
 import { Icon } from '@/components/ui/icon';
 import { PressableScale } from '@/components/ui/pressable-scale';
+import { ShineSweep } from '@/components/ui/shine-sweep';
 import { Text } from '@/components/ui/text';
 import type { SymbolIcon } from '@/types/ui';
 
@@ -70,58 +59,6 @@ const variants = {
   },
   link: { container: 'active:opacity-60', text: 'text-link', spinner: 'accent-link', icon: '--color-link' },
 } as const;
-
-// The tracking site's sweep: a 45° white band on a background 220% of the button's width,
-// moving from background-position 130% to -160% with CSS `ease`.
-// 40% slower than the web's 2.8s: 2800 / 0.6.
-const SWEEP_MS = 4667;
-const SWEEP_SCALE = 2.2;
-const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
-// Clear stops are clear white, not `transparent` (clear black), so the band's edges don't go grey.
-const SWEEP_GRADIENT =
-  'linear-gradient(45deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0) 70%)';
-
-function ShineSweep() {
-  const reduceMotion = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduceMotion || width === 0) return;
-    progress.set(0);
-    progress.set(withRepeat(withTiming(1, { duration: SWEEP_MS, easing: CSS_EASE }), -1, false));
-    return () => cancelAnimation(progress);
-  }, [reduceMotion, width, progress]);
-
-  const sweepStyle = useAnimatedStyle(() => {
-    // A background-position of p puts the image at (width - imageWidth) * p.
-    const position = 1.3 - progress.get() * 2.9;
-    // Where the band's centre is across the button: 0 at the left edge, 1 at the right.
-    const across = SWEEP_SCALE / 2 - (SWEEP_SCALE - 1) * position;
-    return {
-      // Faint as it comes in, brightest mid-button, faint again as it leaves.
-      opacity: interpolate(across, [0, 0.5, 1], [0.25, 1, 0.25], Extrapolation.CLAMP),
-      transform: [{ translateX: width * (1 - SWEEP_SCALE) * position }],
-    };
-  });
-
-  return (
-    <View
-      pointerEvents="none"
-      accessible={false}
-      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      {width > 0 && !reduceMotion ? (
-        <Animated.View
-          style={[
-            { position: 'absolute', top: 0, bottom: 0, left: 0, width: width * SWEEP_SCALE, backgroundImage: SWEEP_GRADIENT },
-            sweepStyle,
-          ]}
-        />
-      ) : null}
-    </View>
-  );
-}
 
 const disabledStyle = {
   container: 'border border-field-border bg-surface-muted',
