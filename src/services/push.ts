@@ -12,7 +12,8 @@ import type { AppNotification } from '@/types/notification';
  * Push notifications through Expo's push service. After sign-in the app asks for permission, gets this
  * device's Expo push token and sends it to the server. The server pushes whenever it saves an in-app
  * notification, so alerts reach a closed app too. Pusher (services/realtime.ts) still handles the open
- * app, which is why pushes aren't shown as banners while it is in front.
+ * app, which is why most pushes aren't shown while it is in front: only those the server marks with
+ * `foreground: "1"` are, and the Pusher toast steps aside for them (see use-realtime-bridge).
  *
  * Contract with the backend (see docs/backend-push-notifications.md): the endpoints in ENDPOINTS.push,
  * the channel ids below, and the `data` keys read by parsePushData.
@@ -33,7 +34,7 @@ export function parsePushData(data: unknown): AppNotification | null {
     id: raw.notification_id,
     source_module: raw.source_module,
     action_url: raw.action_url,
-    metadata: { request_id: raw.request_id, assignment_id: raw.assignment_id },
+    metadata: { request_id: raw.request_id, assignment_id: raw.assignment_id, push_foreground: raw.foreground === '1' },
     is_read: false,
   });
 }
@@ -64,15 +65,17 @@ const projectId = () => Constants.expoConfig?.extra?.eas?.projectId ?? Constants
 let registeredToken: string | null = null;
 let inFlight: Promise<boolean> | null = null;
 
-// A banner while the app is open would duplicate the toast Pusher shows for the same alert.
+/** True once the server has this device's token in this session, so its pushes will reach it. */
+export const isPushRegistered = () => registeredToken !== null;
+
+// While the app is open, a banner would duplicate the toast Pusher shows for the same alert, so only
+// the alerts the server marks as urgent are shown, and those get no toast.
 if (isPushSupported()) {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: false,
-      shouldShowList: false,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (notification) => {
+      const show = parsePushData(notification.request.content.data)?.showWhileOpen ?? false;
+      return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
+    },
   });
 }
 

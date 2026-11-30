@@ -31,6 +31,7 @@ export function parseNotification(raw: Raw): AppNotification {
     assignmentId: String(raw.metadata?.assignment_id ?? ''),
     read: Boolean(raw.is_read),
     createdAt: parseServerTimestamp(raw.created_at),
+    showWhileOpen: raw.metadata?.push_foreground === true,
   };
 }
 
