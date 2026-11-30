@@ -7,5 +7,5 @@ import { useSession } from '@/hooks/use-session';
  */
 export default function GuardJobsScreen() {
   const providerOwned = useSession()?.tenant?.providerOwned ?? false;
-  return <WorkScreen shiftsOnly={providerOwned} />;
+  return <WorkScreen shiftsOnly={providerOwned} shineShifts />;
 }

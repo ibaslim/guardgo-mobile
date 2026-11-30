@@ -1,10 +1,14 @@
 import { Pressable, View } from 'react-native';
 
+import { ShineSweep } from '@/components/ui/shine-sweep';
 import { Text } from '@/components/ui/text';
 
 export type FilterPillsProps<T extends string> = {
-  /** `count` floats a small number on the pill's top corner; leave it out (or 0) to hide it. */
-  options: readonly { value: T; label: string; count?: number }[];
+  /**
+   * `count` floats a small number on the pill's top corner; leave it out (or 0) to hide it.
+   * `shine` sweeps a light across the pill, like the button's `shine` variant, to draw the eye to it.
+   */
+  options: readonly { value: T; label: string; count?: number; shine?: boolean }[];
   value: T;
   onChange: (value: T) => void;
 };
@@ -24,7 +28,9 @@ export function FilterPills<T extends string>({ options, value, onChange }: Filt
               onPress={() => onChange(option.value)}
               className={`h-9 items-center justify-center rounded-full border px-2 ${
                 on ? 'border-primary bg-primary' : 'border-border bg-surface active:bg-surface-muted'
-              }`}>
+              } ${option.shine ? 'overflow-hidden' : ''}`}>
+              {/* Full brightness on the filled pill; softer on the quiet one so it doesn't outshine the selection. */}
+              {option.shine ? <ShineSweep strength={on ? 1 : 0.35} /> : null}
               <Text
                 variant="label"
                 tone="inherit"

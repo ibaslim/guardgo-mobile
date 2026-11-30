@@ -7,6 +7,7 @@ import { EditHeading } from '@/components/account/edit-step-shell';
 import { RosterSection } from '@/components/shifts/roster-section';
 import { ShiftCountdown } from '@/components/shifts/shift-countdown';
 import { SiteCard } from '@/components/shifts/site-card';
+import { PositionCard } from '@/components/shifts/position-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,12 +19,11 @@ import { TextField } from '@/components/ui/text-field';
 import { useRealtimeRefresh, useScreenFocused } from '@/hooks/use-realtime';
 import { useRequestSite } from '@/hooks/use-request-site';
 import { useRoleArea } from '@/hooks/use-session';
-import { checkInToSlot, checkOutOfSlot, getGuardShift, SHIFT_STATUS_LABELS, shiftHours, shiftTone, slotStep, startSlot, SLOT_STATUS_LABELS } from '@/services/guard-shifts';
+import { checkInToSlot, checkOutOfSlot, getGuardShift, SHIFT_STATUS_LABELS, shiftHours, shiftTone, slotStep, startSlot } from '@/services/guard-shifts';
 import type { GuardShiftDetail, ShiftSlot, ShiftTone } from '@/types/shift';
 import type { BadgeKind } from '@/types/ui';
 import { dateFromKey } from '@/utils/calendar';
-import { formatTime } from '@/utils/format';
-import { stamp } from '@/utils/job-status';
+import { formatDate, formatTime } from '@/utils/format';
 import { jobsErrorMessage } from '@/services/guard-jobs';
 import { toast } from '@/services/toast';
 
@@ -210,17 +210,10 @@ export default function ShiftScreen() {
           {detail.slots.length > 0 ? (
             detail.slots.map((slot) => (
               <View key={slot.id} className="gap-3">
-                <InfoCard
+                <PositionCard
+                  slot={slot}
                   title={detail.slots.length > 1 || !isGuard ? `Position ${slot.number}` : 'Your position'}
-                  rows={[
-                    { label: 'Status', value: SLOT_STATUS_LABELS[slot.status] ?? slot.status },
-                    { label: 'Guard', value: slot.guardName },
-                    { label: 'Assign guard by', value: stamp(slot.rosterDueAt) },
-                    { label: 'Arrived', value: stamp(slot.arrivedAt) },
-                    { label: 'Client confirmed', value: stamp(slot.confirmedAt) },
-                    { label: 'Started', value: stamp(slot.startedAt) },
-                    { label: 'Completed', value: stamp(slot.completedAt) },
-                  ]}
+                  shiftDay={shift.start ? formatDate(shift.start) : ''}
                 />
                 {isGuard && __DEV__ && slotStep(slot) === 'check_in' ? (
                   <View className="gap-3 rounded-xl border border-dashed border-warning p-3">

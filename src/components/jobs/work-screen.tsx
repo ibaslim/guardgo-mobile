@@ -46,7 +46,14 @@ const EMPTY: Record<string, string> = {
  * The Jobs tab of a guard or service provider: offers to answer, the jobs taken on, and the shifts. A guard
  * owned by a service provider gets no offers (the provider rosters them), so it passes `shiftsOnly`.
  */
-export function WorkScreen({ shiftsOnly = false }: { shiftsOnly?: boolean }) {
+export function WorkScreen({
+  shiftsOnly = false,
+  shineShifts = false,
+}: {
+  shiftsOnly?: boolean;
+  /** Sweeps a light across the Shifts pill to draw the guard to their rostered shifts. */
+  shineShifts?: boolean;
+}) {
   const [chosen, setSection] = useState<Section>('offers');
   const section: Section = shiftsOnly ? 'shifts' : chosen;
   const [jobsTab, setJobsTab] = useState<JobsTab>('reconfirmation_required');
@@ -59,7 +66,8 @@ export function WorkScreen({ shiftsOnly = false }: { shiftsOnly?: boolean }) {
   // Offers and reconfirmations wait on an answer, so they carry how many are waiting.
   const sections = SECTIONS.map((item) => {
     const count = item.value === 'offers' ? counts.offered : item.value === 'jobs' ? counts.reconfirmation_required : undefined;
-    return count ? { ...item, count } : item;
+    const shine = shineShifts && item.value === 'shifts';
+    return { ...item, ...(count ? { count } : null), ...(shine ? { shine } : null) };
   });
   const jobTabs = JOB_TABS.map((item) => {
     const count = item.value === 'reconfirmation_required' ? counts[item.value] : undefined;

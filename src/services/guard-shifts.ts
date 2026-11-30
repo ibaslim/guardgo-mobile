@@ -2,10 +2,11 @@ import { ENDPOINTS } from '@/constants/endpoints';
 import { lower, toNumber } from '@/services/dashboard-data';
 import { api } from '@/services/api';
 import type { Raw } from '@/types/api';
-import type { GuardShift, GuardShiftDetail, ShiftSlot, ShiftTone, SlotStep } from '@/types/shift';
+import type { GuardShift, GuardShiftDetail, ShiftSlot, ShiftTone, SlotActivity, SlotActivityTone, SlotStep } from '@/types/shift';
 import type { MonthCursor } from '@/types/time';
 import { monthRange } from '@/utils/calendar';
 import { parseServerTimestamp, parseWallClock } from '@/utils/dates';
+import { stamp } from '@/utils/job-status';
 import { deviceTimezone } from '@/utils/request-form';
 
 /** More than a guard will ever work in a month, so one page holds the whole month. */
@@ -118,11 +119,71 @@ function parseSlot(raw: Raw): ShiftSlot {
     assignmentId: String(raw.parent_assignment_id ?? ''),
     coverageIndex: toNumber(raw.coverage_slot_index),
     rosterDueAt: parseServerTimestamp(raw.roster_due_at),
+    rosteredAt: parseServerTimestamp(raw.rostered_at),
     arrivedAt: parseServerTimestamp(raw.arrived_at),
     confirmedAt: parseServerTimestamp(raw.client_confirmed_at),
     startedAt: parseServerTimestamp(raw.started_at),
     completedAt: parseServerTimestamp(raw.completed_at),
+    unavailableAt: parseServerTimestamp(raw.guard_unavailable_reported_at),
+    noShowAt: parseServerTimestamp(raw.no_show_confirmed_at),
+    isReplacement: Boolean(raw.replacement_of_slot_id),
   };
+}
+
+/** The sentence about what has happened on a position, as the web's slot card words it. */
+function slotSummary(slot: ShiftSlot): string {
+  switch (slot.status) {
+    case 'no_show_confirmed':
+      return 'Guard did not make it to the site. This position is marked as a confirmed no-show.';
+    case 'late_risk':
+      return 'Guard did not make it to the site within the grace period. Normal check-in is no longer allowed.';
+    case 'unavailable':
+      return 'Guard reported leave or being unavailable for this shift before it started.';
+    case 'replacement_required':
+      return 'This position needs replacement cover because the original guard could not continue.';
+  }
+  if (slot.completedAt || slot.status === 'completed') return 'Guard checked out and completed this shift.';
+  if (slot.startedAt || slot.status === 'in_progress') return 'Guard started the shift and is on duty now.';
+  if (slot.confirmedAt) return 'Guard checked in and the client confirmed the arrival. Ready to start.';
+  if (slot.arrivedAt) return 'Guard checked in at the site and is waiting for the client to confirm the arrival.';
+  switch (slot.status) {
+    case 'rostered':
+      return 'A named guard is on this position. No check-in yet.';
+    case 'reserved':
+      return slot.guardId ? 'A guard is linked to this position. No check-in yet.' : 'Cover is reserved for this position. No guard named yet.';
+    case 'open':
+      return 'This position is still waiting for a guard.';
+    case 'cancelled':
+      return 'This position was cancelled.';
+  }
+  return 'No guard activity on this position yet.';
+}
+
+/** When the latest thing on a position happened, e.g. "Checked in 30 Nov 2026, 12:28". Empty when unknown. */
+function slotDetail(slot: ShiftSlot): string {
+  const at = (label: string, date: Date | null) => (date ? `${label} ${stamp(date)}` : '');
+  if (slot.noShowAt || slot.status === 'no_show_confirmed') return at('No-show confirmed', slot.noShowAt);
+  if (slot.unavailableAt || slot.status === 'unavailable' || slot.status === 'late_risk') return at('Reported', slot.unavailableAt);
+  if (slot.completedAt || slot.status === 'completed') return at('Checked out', slot.completedAt);
+  if (slot.startedAt || slot.status === 'in_progress') return at('Started', slot.startedAt);
+  if (slot.confirmedAt) return at('Client confirmed', slot.confirmedAt);
+  if (slot.arrivedAt) return at('Checked in', slot.arrivedAt);
+  if (slot.rosteredAt) return at('Guard assigned', slot.rosteredAt);
+  if (!slot.guardId) return at('Assign a guard by', slot.rosterDueAt);
+  return '';
+}
+
+function slotActivityTone(slot: ShiftSlot): SlotActivityTone {
+  if (slot.status === 'no_show_confirmed' || slot.status === 'replacement_required') return 'danger';
+  if (slot.status === 'late_risk' || slot.status === 'unavailable') return 'warning';
+  if (slot.completedAt || slot.status === 'completed') return 'neutral';
+  if (slot.startedAt || slot.confirmedAt || slot.arrivedAt || slot.status === 'in_progress') return 'active';
+  return 'neutral';
+}
+
+/** What has happened on a position, for its note: missed check-in, no-show, checked in, on duty, done. */
+export function slotActivity(slot: ShiftSlot): SlotActivity {
+  return { summary: slotSummary(slot), detail: slotDetail(slot), tone: slotActivityTone(slot) };
 }
 
 /** One shift with the positions the signed-in guard can see on it. */
