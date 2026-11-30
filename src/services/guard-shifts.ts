@@ -130,6 +130,27 @@ function parseSlot(raw: Raw): ShiftSlot {
   };
 }
 
+/** The same sentence told to the guard on the position, with the next thing they can do. */
+function ownSlotSummary(slot: ShiftSlot): string {
+  switch (slot.status) {
+    case 'no_show_confirmed':
+      return 'You did not make it to the site. This shift is marked as a no-show.';
+    case 'late_risk':
+      return 'You did not check in within the grace period, so check-in is closed for this shift.';
+    case 'unavailable':
+      return 'You reported leave or being unavailable for this shift.';
+    case 'replacement_required':
+      return 'Another guard is being found to cover this position.';
+    case 'cancelled':
+      return 'This position was cancelled.';
+  }
+  if (slot.completedAt || slot.status === 'completed') return 'You checked out. Shift complete.';
+  if (slot.startedAt || slot.status === 'in_progress') return 'You are on duty. Check out when the shift ends.';
+  if (slot.confirmedAt) return 'The client confirmed your arrival. You can start the shift.';
+  if (slot.arrivedAt) return 'You are checked in. You can start once the client confirms your arrival.';
+  return 'Check in when you reach the site. Your location is checked against the site.';
+}
+
 /** The sentence about what has happened on a position, as the web's slot card words it. */
 function slotSummary(slot: ShiftSlot): string {
   switch (slot.status) {
@@ -160,8 +181,13 @@ function slotSummary(slot: ShiftSlot): string {
 }
 
 /** When the latest thing on a position happened, e.g. "Checked in 30 Nov 2026, 12:28". Empty when unknown. */
-function slotDetail(slot: ShiftSlot): string {
+function slotDetail(slot: ShiftSlot, own: boolean): string {
   const at = (label: string, date: Date | null) => (date ? `${label} ${stamp(date)}` : '');
+  // The guard's own note only carries the times of things that went wrong; the steps list the rest.
+  if (own) {
+    if (slot.noShowAt) return at('No-show confirmed', slot.noShowAt);
+    return slot.status === 'unavailable' || slot.status === 'late_risk' ? at('Reported', slot.unavailableAt) : '';
+  }
   if (slot.noShowAt || slot.status === 'no_show_confirmed') return at('No-show confirmed', slot.noShowAt);
   if (slot.unavailableAt || slot.status === 'unavailable' || slot.status === 'late_risk') return at('Reported', slot.unavailableAt);
   if (slot.completedAt || slot.status === 'completed') return at('Checked out', slot.completedAt);
@@ -181,9 +207,12 @@ function slotActivityTone(slot: ShiftSlot): SlotActivityTone {
   return 'neutral';
 }
 
-/** What has happened on a position, for its note: missed check-in, no-show, checked in, on duty, done. */
-export function slotActivity(slot: ShiftSlot): SlotActivity {
-  return { summary: slotSummary(slot), detail: slotDetail(slot), tone: slotActivityTone(slot) };
+/**
+ * What has happened on a position, for its note: missed check-in, no-show, checked in, on duty, done.
+ * `own` words it for the guard on the position ("You checked in") instead of the client ("Guard checked in").
+ */
+export function slotActivity(slot: ShiftSlot, own = false): SlotActivity {
+  return { summary: own ? ownSlotSummary(slot) : slotSummary(slot), detail: slotDetail(slot, own), tone: slotActivityTone(slot) };
 }
 
 /** One shift with the positions the signed-in guard can see on it. */

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
@@ -113,15 +113,20 @@ export type PositionCardProps = {
   title: string;
   /** The shift's day as `formatDate` writes it, so times on that day show without a date. */
   shiftDay: string;
+  /** True when the signed-in guard works this position: the note speaks to them ("You checked in"). */
+  own?: boolean;
+  /** The guard's next step (check in, start, check out), at the foot of the card. */
+  children?: ReactNode;
 };
 
 /**
  * One position on a shift: who is on it (photo and name), where it stands, what last happened in a
  * tinted note (red for a no-show, amber for a missed check-in, blue while the guard is on site), and the
- * guard's check-in, confirmation, start and check-out times.
+ * guard's check-in, confirmation, start and check-out times. On the guard's own position the note says
+ * what to do next and the button for it sits at the foot.
  */
-export function PositionCard({ slot, title, shiftDay }: PositionCardProps) {
-  const { summary, detail, tone } = slotActivity(slot);
+export function PositionCard({ slot, title, shiftDay, own = false, children }: PositionCardProps) {
+  const { summary, detail, tone } = slotActivity(slot, own);
   const look = TONES[slot.status === 'completed' || slot.completedAt ? 'neutral' : tone];
   const named = Boolean(slot.guardName || slot.guardId);
   const coverage = slot.coverageType === 'service_provider' ? 'Service provider' : slot.coverageType ? 'Direct guard' : '';
@@ -129,7 +134,7 @@ export function PositionCard({ slot, title, shiftDay }: PositionCardProps) {
 
   const steps: Step[] = [
     { label: 'Checked in', at: slot.arrivedAt },
-    { label: 'Arrival confirmed', at: slot.confirmedAt },
+    { label: own ? 'Client confirmed' : 'Arrival confirmed', at: slot.confirmedAt },
     { label: 'Started', at: slot.startedAt },
     { label: 'Checked out', at: slot.completedAt },
   ];
@@ -178,6 +183,8 @@ export function PositionCard({ slot, title, shiftDay }: PositionCardProps) {
           <AttendanceSteps steps={steps} shiftDay={shiftDay} />
         </>
       ) : null}
+
+      {children ? <View className="gap-3 border-t border-border p-4">{children}</View> : null}
     </View>
   );
 }
