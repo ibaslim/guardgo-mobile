@@ -67,3 +67,6 @@ example
 
 # personal todo notes
 /todo
+
+# Firebase service-account keys (secret: they can send push to every user). Never commit.
+*firebase-adminsdk*.json

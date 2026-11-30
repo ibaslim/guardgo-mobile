@@ -16,6 +16,7 @@ import { useUniwind } from 'uniwind';
 
 import { ToastHost } from '@/components/ui/toast-host';
 import { useNavigationTheme } from '@/hooks/use-navigation-theme';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { useRealtimeBridge } from '@/hooks/use-realtime-bridge';
 import { ONBOARDING_AREAS, ONBOARDING_ROUTES, ROLE_AREA_NAMES } from '@/constants/roles';
 import { HeaderBackButton } from '@/components/navigation/header-back-button';
@@ -56,6 +57,14 @@ export default function RootLayout() {
   useRealtimeBridge(isLoggedIn);
 
   const ready = settingsLoaded && (fontsLoaded || fontError !== null);
+
+  // Push notifications: register this device once past onboarding, and open the screen of a tapped push.
+  usePushNotifications({
+    register: isLoggedIn && !needsOnboarding,
+    canOpen: ready && isLoggedIn && !needsOnboarding && !awaitingApproval && area !== null,
+    signedOut: ready && !isLoggedIn,
+    area,
+  });
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
