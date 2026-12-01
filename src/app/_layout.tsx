@@ -123,6 +123,8 @@ export default function RootLayout() {
           <Stack.Protected guard={!isLoggedIn}>
             <Stack.Screen name="login" options={SHOW_LOGIN} />
             <Stack.Screen name="verify-email" />
+            {/* Opened by the email confirmation page with the link's result. Signed out only: once it signs the user in, it closes like the sign-in screen. */}
+            <Stack.Screen name="welcome/[status]" />
             <Stack.Screen name="account-blocked" />
             <Stack.Screen name="register"/>
             <Stack.Screen name="forgot-password" />

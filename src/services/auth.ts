@@ -97,6 +97,17 @@ export async function resendVerificationEmail() {
   return response.email ?? null;
 }
 
+/**
+ * Once the email is confirmed (the confirmation page opens the app), signs in with the details kept from
+ * registering or the refused sign-in, so the user goes straight on. False when the app no longer has them,
+ * e.g. it was closed in between: the user then signs in themselves.
+ */
+export async function signInAfterVerification() {
+  if (!verificationCredentials) return false;
+  await login(verificationCredentials.username, verificationCredentials.password);
+  return true;
+}
+
 /** Logs in with username/email and password and stores the session token. */
 export async function login(username: string, password: string) {
   startSession(await requestLogin(username, password));
