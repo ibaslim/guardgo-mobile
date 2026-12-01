@@ -141,6 +141,7 @@ export default function LoginScreen() {
                 control={form.control}
                 name="username"
                 label="Username or email"
+                placeholder="Username or email"
                 icon={ICONS.user}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -154,6 +155,7 @@ export default function LoginScreen() {
                 control={form.control}
                 name="password"
                 label="Password"
+                placeholder="*********"
                 returnKeyType="go"
                 onSubmitEditing={onSubmit}
               />

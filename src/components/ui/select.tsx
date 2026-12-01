@@ -93,7 +93,7 @@ export function Select<T extends SelectValue>({
         }>
         {searchable ? (
           <View className="px-5 pb-3">
-            <View className="min-h-11 flex-row items-center gap-2.5 rounded-xl bg-surface-muted px-3.5">
+            <View className="min-h-11 flex-row items-center gap-2 rounded-xl bg-surface-muted px-3.5">
               <Icon icon={ICONS.search} size={18} tone="field" />
               <TextInput
                 value={query}
@@ -106,7 +106,7 @@ export function Select<T extends SelectValue>({
                 placeholderTextColorClassName="accent-content-muted"
                 cursorColorClassName="accent-primary"
                 selectionColorClassName="accent-primary"
-                className="min-h-11 flex-1 font-sans text-base text-content"
+                className="min-h-11 flex-1 px-0 font-sans text-base text-content"
               />
               {query ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setQuery('')}>

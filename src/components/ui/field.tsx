@@ -12,7 +12,7 @@ export type FieldBoxState = { focused?: boolean; error?: string; disabled?: bool
 export function fieldBoxClassName({ focused, error, disabled }: FieldBoxState) {
   const border = error ? 'border-field-error' : focused ? 'border-primary' : 'border-field-border';
   const background = disabled ? 'bg-surface-muted opacity-60' : 'bg-field';
-  return `min-h-12 flex-row items-center gap-2.5 rounded-xl border px-3.5 ${border} ${background}`;
+  return `min-h-12 flex-row items-center gap-2 rounded-xl border px-3.5 ${border} ${background}`;
 }
 
 /** Icon at the start of a field box. Turns blue while the field is focused. */
