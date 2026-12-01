@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 import { FormError } from '@/components/form/form-error';
 import { StepProgress } from '@/components/onboarding/step-progress';
@@ -51,10 +52,18 @@ export function OnboardingShell({
   notice,
   children,
 }: OnboardingShellProps) {
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+
+  // One scroll view holds every step, so it would keep the last step's position (often the bottom,
+  // where Continue is). Each step starts at its top instead.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [stepKey]);
+
   return (
     <Screen>
       <StepProgress step={step} total={total} title={title} onBack={onBack} />
-      <FormScrollView contentContainerStyle={{ flexGrow: 1, gap: 24, padding: 24, paddingBottom: 32 }}>
+      <FormScrollView ref={scrollRef} contentContainerStyle={{ flexGrow: 1, gap: 24, padding: 24, paddingBottom: 32 }}>
         <Entrance key={stepKey}>{children}</Entrance>
 
         {last ? <FormError message={serverError} /> : null}

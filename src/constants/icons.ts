@@ -10,6 +10,8 @@ export const ICONS = {
   lock: { sf: 'lock', md: 'lock' },
   mail: { sf: 'envelope', md: 'mail' },
   phone: { sf: 'phone', md: 'call' },
+  /** A desk phone. SF Symbols has none, so iOS shows the handset. */
+  landline: { sf: 'phone', md: 'deskphone' },
   mailUnread: { sf: 'envelope.badge', md: 'mark_email_unread' },
   location: { sf: 'mappin.and.ellipse', md: 'location_on' },
   plus: { sf: 'plus', md: 'add' },
