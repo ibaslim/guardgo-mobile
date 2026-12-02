@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 import { EditHeading } from '@/components/account/edit-step-shell';
 import {
@@ -29,6 +30,10 @@ import type { TenantImage } from '@/types/tenant';
 import { providerCoverage } from '@/utils/provider-coverage';
 
 const IN_REVIEW = 'pending activation';
+// Lets the screen-push animation finish before scrolling to the provider's fields.
+const SCROLL_DELAY_MS = 350;
+// Space left above the section heading once scrolled to it.
+const SCROLL_MARGIN = 16;
 
 /** The problems with what the provider entered, or an empty object when it can be saved. */
 function validate(value: CoverageValues, regions: CoverageRegion[]): CoverageErrors {
@@ -54,10 +59,15 @@ type ReviewFormProps = {
   photo: TenantImage | null;
   regions: CoverageRegion[];
   metadata: GuardMetadata;
+  /** Opened from Configure: scroll straight to the work area and availability the provider fills in. */
+  focusCoverage: boolean;
 };
 
 /** The review itself, once the guard, the provider's coverage and the option lists have loaded. */
-function ReviewForm({ guard, photo, regions, metadata }: ReviewFormProps) {
+function ReviewForm({ guard, photo, regions, metadata, focusCoverage }: ReviewFormProps) {
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  // Scrolled once only: later layout changes (an error line, a time range added) leave the scroll alone.
+  const scrolledToCoverage = useRef(false);
   const saved = useMemo(() => parseGuardProfile(guard.profile, metadata) ?? {}, [guard, metadata]);
 
   // Start from what is already saved, as long as it is somewhere the provider covers.
@@ -125,7 +135,7 @@ function ReviewForm({ guard, photo, regions, metadata }: ReviewFormProps) {
   return (
     <Screen>
       <EditHeading title={title} />
-      <FormScrollView contentContainerStyle={{ gap: 24, padding: 24, paddingBottom: 40 }}>
+      <FormScrollView ref={scrollRef} contentContainerStyle={{ gap: 24, padding: 24, paddingBottom: 40 }}>
         <View className="flex-row flex-wrap items-center gap-3">
           <Badge label={guard.status || 'unknown'} kind={inReview ? 'warning' : undefined} />
           {guard.email ? (
@@ -140,7 +150,14 @@ function ReviewForm({ guard, photo, regions, metadata }: ReviewFormProps) {
           <GuardProfileSummary values={saved} metadata={metadata} photo={photo} />
         </View>
 
-        <View className="gap-3">
+        <View
+          className="gap-3"
+          onLayout={(event) => {
+            if (!focusCoverage || scrolledToCoverage.current) return;
+            scrolledToCoverage.current = true;
+            const y = Math.max(event.nativeEvent.layout.y - SCROLL_MARGIN, 0);
+            setTimeout(() => scrollRef.current?.scrollTo({ y, animated: true }), SCROLL_DELAY_MS);
+          }}>
           <View className="gap-1">
             <Text variant="heading">Set by you</Text>
             <Text variant="small" tone="muted">
@@ -194,7 +211,7 @@ type Loaded = { guard: ProviderGuardDetail; photo: TenantImage | null; regions: 
  * server requires before the guard can be approved.
  */
 export default function ReviewGuardScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
   const { metadata, failed: metadataFailed, retry: retryMetadata } = useGuardMetadata();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -250,5 +267,13 @@ export default function ReviewGuardScreen() {
     );
   }
 
-  return <ReviewForm guard={loaded.guard} photo={loaded.photo} regions={loaded.regions} metadata={metadata} />;
+  return (
+    <ReviewForm
+      guard={loaded.guard}
+      photo={loaded.photo}
+      regions={loaded.regions}
+      metadata={metadata}
+      focusCoverage={section === 'coverage'}
+    />
+  );
 }
