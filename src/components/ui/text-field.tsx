@@ -50,7 +50,8 @@ export function TextField({
           placeholderTextColorClassName="accent-content-muted"
           cursorColorClassName="accent-primary"
           selectionColorClassName="accent-primary"
-          className={`flex-1 font-sans text-base text-content ${multiline ? 'min-h-24 py-3' : 'min-h-12'} ${
+          // px-0: Android pads a text input on both sides, which doubled the gap after the icon.
+          className={`flex-1 px-0 font-sans text-base text-content ${multiline ? 'min-h-24 py-3' : 'min-h-12'} ${
             className ?? ''
           }`}
           onFocus={(event) => {

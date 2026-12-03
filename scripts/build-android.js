@@ -5,6 +5,9 @@
  *   npm run release-build   all ABIs, minified, signed with the upload key -> builds/production/release.apk
  *
  * The production build fails if the upload key is not configured (see plugins/with-release-signing.js).
+ * Add --debug-key to sign it with the debug key instead (for testing only: Play rejects it, and an
+ * app installed from it can only be updated by an APK signed with the same debug key)
+ *   -> builds/production/release-debug-signed.apk
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -91,14 +94,33 @@ function ensureLocalProperties() {
 
 const modeName = process.argv[2];
 const mode = MODES[modeName];
+const debugKey = process.argv.includes('--debug-key');
 if (!mode) {
   console.error(`Usage: node scripts/build-android.js <${Object.keys(MODES).join('|')}>`);
   process.exit(1);
 }
 
+// Production builds block http:// and require an https:// API server (see app.config.js).
+// Test builds keep http:// so they can reach a server on the local network.
+if (modeName === 'production') {
+  process.env.GUARDGO_PRODUCTION = '1';
+} else {
+  delete process.env.GUARDGO_PRODUCTION;
+}
+
 // Sync android/ with app.json and config plugins.
 run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], { cwd: root });
 ensureLocalProperties();
+
+// Last check before compiling: a production APK must never contain development JS.
+if (modeName === 'production') {
+  const buildGradle = fs.readFileSync(path.join(androidDir, 'app', 'build.gradle'), 'utf8');
+  if (buildGradle.includes('guardgo-dev-bundle')) {
+    console.error('android/app/build.gradle still bundles development JS (guardgo-dev-bundle).');
+    console.error('Run `npx expo prebuild --clean --platform android` and build again.');
+    process.exit(1);
+  }
+}
 
 const env = { ...process.env };
 const javaHome = findJavaHome();
@@ -107,7 +129,18 @@ if (javaHome) {
 }
 
 const gradlew = isWindows ? `"${path.join(androidDir, 'gradlew.bat')}"` : path.join(androidDir, 'gradlew');
-run(gradlew, ['app:assembleRelease', ...mode.gradleArgs], {
+const gradleArgs = debugKey
+  ? mode.gradleArgs.filter((arg) => !arg.startsWith('-PguardgoRequireReleaseSigning'))
+  : mode.gradleArgs;
+if (debugKey) {
+  // With the upload key configured, with-release-signing would still use it; hide it from Gradle.
+  for (const name of ['STORE_FILE', 'STORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) {
+    gradleArgs.push(`-PGUARDGO_UPLOAD_${name}=`);
+  }
+  console.warn('Signing with the debug key: not for the Play Store.');
+}
+
+run(gradlew, ['app:assembleRelease', ...gradleArgs], {
   cwd: androidDir,
   env,
 });
@@ -115,7 +148,7 @@ run(gradlew, ['app:assembleRelease', ...mode.gradleArgs], {
 const apk = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
 const outDir = path.join(root, 'builds', modeName);
 fs.mkdirSync(outDir, { recursive: true });
-const outFile = path.join(outDir, 'release.apk');
+const outFile = path.join(outDir, debugKey ? 'release-debug-signed.apk' : 'release.apk');
 fs.copyFileSync(apk, outFile);
 
 const sizeMb = (fs.statSync(outFile).size / 1024 / 1024).toFixed(1);

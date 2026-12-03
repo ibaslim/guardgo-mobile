@@ -4,6 +4,7 @@ import { FormTextField } from '@/components/form/form-fields';
 import type { ProviderForm } from '@/components/onboarding/provider/provider-form';
 import { StepHeading } from '@/components/onboarding/step-heading';
 import { Text } from '@/components/ui/text';
+import { NO_AUTOFILL, PHONE_KEYBOARD } from '@/constants/form';
 import { ICONS } from '@/constants/icons';
 
 /** The primary representative and a backup contact. Both need a name, an email and a phone. */
@@ -25,6 +26,7 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           hint="Letters and spaces only."
           icon={ICONS.user}
           autoCapitalize="words"
+          autoComplete="name"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('rep_email')}
@@ -38,6 +40,7 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          autoComplete="email"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('rep_phone')}
@@ -48,7 +51,8 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           label="Phone"
           placeholder="416 555 0123"
           hint="A Canadian number, 10 digits. Used as the company phone."
-          keyboardType="phone-pad"
+          icon={ICONS.phone}
+          keyboardType={PHONE_KEYBOARD}
           autoComplete="tel"
           returnKeyType="done"
         />
@@ -66,6 +70,7 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           placeholder="Sam Morgan"
           icon={ICONS.user}
           autoCapitalize="words"
+          {...NO_AUTOFILL}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('secondary_email')}
@@ -79,6 +84,7 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          {...NO_AUTOFILL}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('secondary_phone')}
@@ -89,7 +95,9 @@ export function ContactsStep({ form }: { form: ProviderForm }) {
           label="Phone"
           placeholder="416 555 0123"
           hint="A Canadian number, 10 digits."
-          keyboardType="phone-pad"
+          icon={ICONS.phone}
+          keyboardType={PHONE_KEYBOARD}
+          {...NO_AUTOFILL}
           returnKeyType="done"
         />
       </View>

@@ -108,13 +108,9 @@ export default function RootLayout() {
           {/* Opened from an invite link, signed in or not. */}
           <Stack.Screen name="invite/[token]" />
           <Stack.Screen name="reset/[token]" />
-          {/*
-            Signed out (sign-in screen) or signed in (Account > Configurations). Closed while onboarding or
-            waiting for approval: when the current screen goes away, the router falls back to the allowed
-            route with the shortest name, and 'server-config' would beat 'guard-onboarding' and
-            'provider-onboarding', leaving the user on this screen with nothing to go back to.
-          */}
-          <Stack.Protected guard={!isLoggedIn || (!needsOnboarding && !awaitingApproval)}>
+
+          {/* Development builds only: release builds use the server from .env. */}
+          <Stack.Protected guard={__DEV__ && (!isLoggedIn || (!needsOnboarding && !awaitingApproval))}>
             <Stack.Screen
               name="server-config"
               options={{ headerShown: true, title: 'IP Config', headerTitleStyle: { fontFamily: 'IBMPlexSans_600SemiBold' } }}
@@ -123,6 +119,8 @@ export default function RootLayout() {
           <Stack.Protected guard={!isLoggedIn}>
             <Stack.Screen name="login" options={SHOW_LOGIN} />
             <Stack.Screen name="verify-email" />
+            {/* Opened by the email confirmation page with the link's result. Signed out only: once it signs the user in, it closes like the sign-in screen. */}
+            <Stack.Screen name="welcome/[status]" />
             <Stack.Screen name="account-blocked" />
             <Stack.Screen name="register"/>
             <Stack.Screen name="forgot-password" />
@@ -145,11 +143,7 @@ export default function RootLayout() {
             {/* A client planning how a live request repeats as shifts. It has its own heading with the back chevron. */}
             <Stack.Screen name="request-schedule/[id]" options={{ headerShown: false }} />
           </Stack.Protected>
-          {/*
-            Development-only preview. It is only available once signed in and past onboarding: when the
-            current screen goes away, the router falls back to the first allowed route with the shortest
-            name, and 'form-preview' would beat 'guard-onboarding' and send guards here.
-          */}
+
           <Stack.Protected guard={__DEV__ && isLoggedIn && !needsOnboarding && !awaitingApproval}>
             <Stack.Screen
               name="form-preview"

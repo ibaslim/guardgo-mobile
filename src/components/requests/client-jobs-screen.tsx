@@ -72,10 +72,17 @@ export function ClientJobsScreen({ banner }: ClientJobsScreenProps) {
   const [section, setSection] = useState<Section>('requests');
 
   const [keyword, setKeyword] = useState('');
-  const [group, setGroup] = useState<RequestGroup>('live');
+  const [group, setGroup] = useState<RequestGroup>(GROUPS[0].value);
   const requests = useRequests(keyword);
 
-  const [jobsTab, setJobsTab] = useState<JobStatus>('offered');
+  const [jobsTab, setJobsTab] = useState<JobStatus>(JOB_TABS[0].value);
+
+  // Tapping a pill, even the current one, always opens its first sub tab.
+  const openSection = (next: Section) => {
+    setSection(next);
+    setGroup(GROUPS[0].value);
+    setJobsTab(JOB_TABS[0].value);
+  };
   const [jobQuery, setJobQuery] = useState('');
   const jobs = useGuardJobs(jobsTab, jobQuery);
 
@@ -99,7 +106,7 @@ export function ClientJobsScreen({ banner }: ClientJobsScreenProps) {
       onEndReached={section === 'jobs' ? jobs.loadMore : undefined}
       floating={section === 'requests' ? <Fab label="New request" onPress={() => router.push('/request-form')} /> : undefined}>
       {banner}
-      <FilterPills options={SECTIONS} value={section} onChange={setSection} />
+      <FilterPills options={SECTIONS} value={section} onChange={openSection} />
 
       {section === 'requests' ? (
         <>

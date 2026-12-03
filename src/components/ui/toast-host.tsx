@@ -11,7 +11,7 @@ import type { ToastVariant } from '@/types/ui';
 const BOTTOM_GAP = 54;
 /** Space between the toast and the top of the keyboard. */
 const KEYBOARD_GAP = 32;
-const DURATION_MS: Record<ToastVariant, number> = { success: 1500, warning: 2000, failure: 2500 };
+const DURATION_MS: Record<ToastVariant, number> = { success: 2300, warning: 2800, failure: 3300 };
 
 /**
  * Shows the current toast (see `toast` in services/toast.ts) centred at the bottom of the screen,

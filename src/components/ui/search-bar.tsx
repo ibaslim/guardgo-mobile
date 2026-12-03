@@ -39,7 +39,7 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search', onSubmi
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        className="min-h-11 min-w-0 flex-1 font-sans text-base text-content"
+        className="min-h-11 min-w-0 flex-1 px-0 font-sans text-base text-content"
       />
       {value ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} onPress={() => onChangeText('')}>

@@ -134,25 +134,30 @@ export function ConfigurationsCard() {
 
   return (
     <Card title="Configurations">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Server: ${server || 'not set'}`}
-        accessibilityHint="Opens the server settings"
-        onPress={() => router.push('/server-config')}
-        className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-surface-subtle">
-        <View accessible={false} className="size-9 items-center justify-center rounded-[10px] bg-primary-soft">
-          <Icon icon={ICONS.server} size={18} tone="primary-soft" />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="label">Server</Text>
-          <Text variant="small" tone={server ? 'muted' : 'danger'} numberOfLines={1}>
-            {server || 'Not set. Add one to sign in.'}
-          </Text>
-        </View>
-        <Icon icon={ICONS.chevronRight} size={16} tone="muted" />
-      </Pressable>
+      {/* Development builds only: release builds use the server from .env. */}
+      {__DEV__ ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Server: ${server || 'not set'}`}
+            accessibilityHint="Opens the server settings"
+            onPress={() => router.push('/server-config')}
+            className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-surface-subtle">
+            <View accessible={false} className="size-9 items-center justify-center rounded-[10px] bg-primary-soft">
+              <Icon icon={ICONS.server} size={18} tone="primary-soft" />
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text variant="label">Server</Text>
+              <Text variant="small" tone={server ? 'muted' : 'danger'} numberOfLines={1}>
+                {server || 'Not set. Add one to sign in.'}
+              </Text>
+            </View>
+            <Icon icon={ICONS.chevronRight} size={16} tone="muted" />
+          </Pressable>
 
-      <View className="ml-4 h-px bg-border" />
+          <View className="ml-4 h-px bg-border" />
+        </>
+      ) : null}
 
       <View className="gap-3 px-4 py-3">
         <View className="flex-row items-center gap-3">

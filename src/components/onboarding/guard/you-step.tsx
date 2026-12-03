@@ -5,6 +5,7 @@ import { FormWheelDateField, FormTextField } from '@/components/form/form-fields
 import type { GuardForm } from '@/components/onboarding/guard/guard-form';
 import { StepHeading } from '@/components/onboarding/step-heading';
 import { Text } from '@/components/ui/text';
+import { NO_AUTOFILL, PHONE_KEYBOARD } from '@/constants/form';
 import { ICONS } from '@/constants/icons';
 
 /** Who the guard is and how to reach them: photo, name, birth date, phones, and a backup contact. */
@@ -42,7 +43,8 @@ export function YouStep({ form, photo }: { form: GuardForm; photo: ReactNode }) 
           label="Mobile phone"
           placeholder="416 555 0123"
           hint="A Canadian number, 10 digits. Give a mobile or a landline, or both."
-          keyboardType="phone-pad"
+          icon={ICONS.phone}
+          keyboardType={PHONE_KEYBOARD}
           autoComplete="tel"
           returnKeyType="next"
           submitBehavior="submit"
@@ -54,7 +56,10 @@ export function YouStep({ form, photo }: { form: GuardForm; photo: ReactNode }) 
           label="Landline phone"
           optional
           placeholder="416 555 0123"
-          keyboardType="phone-pad"
+          icon={ICONS.landline}
+          keyboardType={PHONE_KEYBOARD}
+          // The phone would offer the user's mobile here, which is the field above.
+          {...NO_AUTOFILL}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('secondary_name')}
@@ -73,6 +78,7 @@ export function YouStep({ form, photo }: { form: GuardForm; photo: ReactNode }) 
           placeholder="Sam Morgan"
           icon={ICONS.user}
           autoCapitalize="words"
+          {...NO_AUTOFILL}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('secondary_email')}
@@ -86,6 +92,7 @@ export function YouStep({ form, photo }: { form: GuardForm; photo: ReactNode }) 
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          {...NO_AUTOFILL}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => form.setFocus('secondary_phone')}
@@ -96,7 +103,9 @@ export function YouStep({ form, photo }: { form: GuardForm; photo: ReactNode }) 
           label="Phone"
           placeholder="416 555 0123"
           hint="A Canadian number, 10 digits."
-          keyboardType="phone-pad"
+          icon={ICONS.phone}
+          keyboardType={PHONE_KEYBOARD}
+          {...NO_AUTOFILL}
           returnKeyType="done"
         />
       </View>

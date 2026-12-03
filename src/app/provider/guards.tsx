@@ -16,7 +16,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/text';
 import { ICONS } from '@/constants/icons';
 import { useGuardSearch } from '@/hooks/use-guard-search';
-import { approveGuard, deleteExpiredInvite, guardsErrorMessage, listProviderGuards } from '@/services/provider-guards';
+import { deleteExpiredInvite, guardsErrorMessage, listProviderGuards } from '@/services/provider-guards';
 import { toast } from '@/services/toast';
 import type { GuardsQuery, InviteState, ProviderGuard, ProviderGuardsPage } from '@/types/provider-guard';
 import { formatDate } from '@/utils/format';
@@ -165,31 +165,17 @@ export default function ProviderGuardsScreen() {
   }, [data, filter, loadingMore]);
 
   /** What the confirmation dialog is asking about. Kept after it closes so the text doesn't blank during the fade. */
-  const [ask, setAsk] = useState<{ kind: 'approve' | 'delete'; guard: ProviderGuard } | null>(null);
+  // Approving happens on the guard's own screen (Configure), where the work area is set first.
+  const [ask, setAsk] = useState<ProviderGuard | null>(null);
   const [askOpen, setAskOpen] = useState(false);
-  const question = (kind: 'approve' | 'delete', guard: ProviderGuard) => {
-    setAsk({ kind, guard });
+  const askDelete = (guard: ProviderGuard) => {
+    setAsk(guard);
     setAskOpen(true);
   };
 
   const reloadAll = async () => {
     setPages({});
     await load(filter);
-  };
-
-  const approve = async (guard: ProviderGuard) => {
-    const who = guard.name || guard.email;
-    setBusyId(guard.id);
-    try {
-      await approveGuard(guard.id);
-      toast.success(`${who} approved.`);
-      await reloadAll();
-    } catch (failure) {
-      // The server refuses until the work area and weekly availability are set; its message says which.
-      toast.failure(guardsErrorMessage(failure, "Couldn't approve this guard."));
-    } finally {
-      setBusyId(null);
-    }
   };
 
   const removeInvite = async (guard: ProviderGuard) => {
@@ -254,9 +240,10 @@ export default function ProviderGuardsScreen() {
               key={guard.id}
               title={showsName(guard) ? guard.name : guard.email}
               email={showsName(guard) ? guard.email : undefined}
-              busy={busyId === guard.id}
               onDetails={() => router.push({ pathname: '/review-guard/[id]', params: { id: guard.id } })}
-              onApprove={() => question('approve', guard)}
+              onConfigure={() =>
+                router.push({ pathname: '/review-guard/[id]', params: { id: guard.id, section: 'coverage' } })
+              }
             />
           ))}
         </View>
@@ -299,7 +286,7 @@ export default function ProviderGuardsScreen() {
                       size="sm"
                       icon={ICONS.trash}
                       loading={busyId === guard.id}
-                      onPress={() => question('delete', guard)}
+                      onPress={() => askDelete(guard)}
                     />
                   ) : null}
                 </View>
@@ -350,17 +337,11 @@ export default function ProviderGuardsScreen() {
       <ConfirmDialog
         visible={askOpen}
         onClose={() => setAskOpen(false)}
-        tone={ask?.kind === 'delete' ? 'danger' : 'primary'}
-        title={ask?.kind === 'delete' ? 'Delete expired invite?' : 'Approve guard?'}
-        message={
-          ask?.kind === 'delete'
-            ? `${ask.guard.email} can be invited again afterwards.`
-            : ask
-              ? `${ask.guard.name || ask.guard.email} will become active and can be rostered on shifts.`
-              : undefined
-        }
-        confirmLabel={ask?.kind === 'delete' ? 'Delete' : 'Approve'}
-        onConfirm={() => (ask ? (ask.kind === 'delete' ? removeInvite(ask.guard) : approve(ask.guard)) : undefined)}
+        tone="danger"
+        title="Delete expired invite?"
+        message={ask ? `${ask.email} can be invited again afterwards.` : undefined}
+        confirmLabel="Delete"
+        onConfirm={() => (ask ? removeInvite(ask) : undefined)}
       />
 
       <DeactivateGuardSheet

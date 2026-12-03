@@ -1,5 +1,9 @@
 {
   "build": {
-    "production": {}
+    "production": {
+      "env": {
+        "GUARDGO_PRODUCTION": "1"
+      }
+    }
   }
 }

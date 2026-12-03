@@ -1,8 +1,9 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 
 import { ENDPOINTS } from '@/constants/endpoints';
-import { api, getAccessToken, getApiUrl } from '@/services/api';
+import { api, getAccessToken, getApiUrl, subscribeSession } from '@/services/api';
 import type { DocumentKind } from '@/types/document';
 import type { UploadedFile } from '@/types/guard-onboarding';
 import type { PickedImage } from '@/types/image';
@@ -70,14 +71,48 @@ export function documentSource(file: UploadedFile): { uri: string; headers?: Rec
 }
 
 /**
+ * Documents downloaded to open in another app: IDs and licences, so they must not stay on the phone.
+ * They aren't deleted right after sharing, because the viewer may still be reading the file then.
+ * Instead the folder is emptied before the next download, on sign-out, and when the app starts.
+ */
+// Created on first use, not at import: the release export also loads this module for web, where
+// expo-file-system can't construct a Directory.
+let downloads: Directory | null = null;
+function downloadsDir() {
+  downloads ??= new Directory(Paths.cache, 'documents');
+  return downloads;
+}
+
+function clearDownloadedDocuments() {
+  if (Platform.OS === 'web') return;
+  try {
+    const dir = downloadsDir();
+    if (dir.exists) dir.delete();
+  } catch {
+    // Tried again at the next download, sign-out or launch.
+  }
+}
+
+// Left over from the last run (the app may have been closed while a document was open).
+clearDownloadedDocuments();
+
+// Signed out, whether by logout or an expired session: the next person must not find these files.
+subscribeSession(() => {
+  if (getAccessToken() === null) clearDownloadedDocuments();
+});
+
+/**
  * Downloads a saved document to the app's cache and opens it in the phone's own viewer (the share
  * sheet), for files the app can't draw itself, such as a PDF. Throws when it can't be fetched or opened.
  */
 export async function openDocumentExternally(file: UploadedFile): Promise<void> {
   const { uri, headers } = documentSource(file);
   const isPdf = file.mimeType === 'application/pdf';
-  const target = new File(Paths.cache, `document-${file.id}${isPdf ? '.pdf' : ''}`);
-  if (target.exists) target.delete();
+  // Only the document being opened stays on the phone: the one opened before it goes now.
+  clearDownloadedDocuments();
+  const dir = downloadsDir();
+  dir.create({ intermediates: true, idempotent: true });
+  const target = new File(dir, `document-${file.id}${isPdf ? '.pdf' : ''}`);
 
   const saved = await File.downloadFileAsync(uri, target, { headers });
   if (!(await Sharing.isAvailableAsync())) throw new Error('Opening files is not available on this device.');

@@ -13,7 +13,8 @@ const { withAppBuildGradle, withDangerousMod } = require('expo/config-plugins');
  *    Lines already present in the file are kept.
  *
  * 2. Set GUARDGO_DEV_BUNDLE=1 when running prebuild to make release builds bundle the JS with
- *    __DEV__ = true (shows the dev-only test-account picker). Without it, releases are normal.
+ *    __DEV__ = true (shows the dev-only test-account picker). Without it, releases are normal, and
+ *    a dev-bundle line left by an earlier run is removed. Never allowed with GUARDGO_PRODUCTION=1.
  */
 const MARKER = '// guardgo-dev-bundle';
 
@@ -77,6 +78,12 @@ function addDevBundle(buildGradle) {
   return buildGradle.replace(/^react \{/m, `react {\n    extraPackagerArgs = ["--dev", "true"] ${MARKER}`);
 }
 
+// Prebuild updates android/ in place, so a line added by an earlier GUARDGO_DEV_BUNDLE=1 run stays
+// unless it is taken out here.
+function removeDevBundle(buildGradle) {
+  return buildGradle.replace(new RegExp(`\\r?\\n[^\\n]*${MARKER}[^\\n]*`, 'g'), '');
+}
+
 module.exports = function withAndroidBuildEnv(config) {
   config = withDangerousMod(config, [
     'android',
@@ -86,12 +93,17 @@ module.exports = function withAndroidBuildEnv(config) {
     },
   ]);
 
-  if (process.env.GUARDGO_DEV_BUNDLE === '1') {
-    config = withAppBuildGradle(config, (config) => {
-      config.modResults.contents = addDevBundle(config.modResults.contents);
-      return config;
-    });
+  const devBundle = process.env.GUARDGO_DEV_BUNDLE === '1';
+  // A build for real users must never ship development JS (test accounts, manual check-in coordinates).
+  if (devBundle && process.env.GUARDGO_PRODUCTION === '1') {
+    throw new Error('GUARDGO_DEV_BUNDLE=1 is not allowed in a production build. Unset it and build again.');
   }
+
+  config = withAppBuildGradle(config, (config) => {
+    const contents = config.modResults.contents;
+    config.modResults.contents = devBundle ? addDevBundle(contents) : removeDevBundle(contents);
+    return config;
+  });
 
   return config;
 };
