@@ -1,0 +1,72 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.keystore
+*.mobileprovision
+
+# build outputs
+builds/
+*.apk
+*.aab
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# IDEs
+.idea/
+*.iml
+
+# Claude Code
+.claude/
+
+# logs
+*.log
+
+# env files (commit .env.example with placeholder values instead)
+.env
+.env.*
+!.env.example
+mobile-theme-tokens.ts
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+
+# personal todo notes
+/todo
+
+# Firebase service-account keys (secret: they can send push to every user). Never commit.
+*firebase-adminsdk*.json
