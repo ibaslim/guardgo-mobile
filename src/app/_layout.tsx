@@ -109,7 +109,8 @@ export default function RootLayout() {
           <Stack.Screen name="invite/[token]" />
           <Stack.Screen name="reset/[token]" />
 
-          <Stack.Protected guard={!isLoggedIn || (!needsOnboarding && !awaitingApproval)}>
+          {/* Development builds only: release builds use the server from .env. */}
+          <Stack.Protected guard={__DEV__ && (!isLoggedIn || (!needsOnboarding && !awaitingApproval))}>
             <Stack.Screen
               name="server-config"
               options={{ headerShown: true, title: 'IP Config', headerTitleStyle: { fontFamily: 'IBMPlexSans_600SemiBold' } }}

@@ -32,12 +32,15 @@ const DEFAULT_VALUES = __DEV__
   : { username: '', password: '' };
 
 // Quick-fill accounts for development builds. Add more here; each shows in the sheet by label.
-const TEST_ACCOUNTS = [
-  { label: 'Platform Guard', username: 'guard1@gmail.com', password: '1qaz!QAZ' },
-  { label: 'Service Provider Guard', username: 'testinvite1@example.com', password: '12345678' },
-  { label: 'Service Provider', username: 'serviceprovider1', password: '12345678' },
-  { label: 'Client', username: 'client_test2@gmail.com', password: '1qaz!QAZ' },
-];
+// Behind __DEV__ so release builds drop them: a plain array would ship these passwords in the bundle.
+const TEST_ACCOUNTS = __DEV__
+  ? [
+      { label: 'Platform Guard', username: 'guard1@gmail.com', password: '1qaz!QAZ' },
+      { label: 'Service Provider Guard', username: 'liaqatali@genesistechnologies.org', password: '12345678' },
+      { label: 'Service Provider', username: 'serviceprovider1', password: '12345678' },
+      { label: 'Client', username: 'dev.liaqat13@gmail.com', password: '12345678' },
+    ]
+  : [];
 const TEST_ACCOUNT_OPTIONS = TEST_ACCOUNTS.map((account) => ({
   label: account.label,
   value: account.label,
@@ -188,27 +191,30 @@ export default function LoginScreen() {
           </View>
 
           <View className="gap-3">
-            <View className="rounded-xl border border-border bg-surface px-4 py-1 shadow-sm">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Server: ${server || 'not set'}`}
-                accessibilityHint="Opens IP Config to change the server"
-                onPress={() => router.push('/server-config')}
-                className="min-h-12 flex-row items-center gap-3 rounded-md active:opacity-70">
-                <Icon icon={ICONS.server} size={20} tone={server ? 'muted' : 'danger'} />
-                <View className="flex-1">
-                  <Text variant="caption" tone="muted">
-                    Server
+            {/* Development builds only: release builds use the server from .env. */}
+            {__DEV__ ? (
+              <View className="rounded-xl border border-border bg-surface px-4 py-1 shadow-sm">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Server: ${server || 'not set'}`}
+                  accessibilityHint="Opens IP Config to change the server"
+                  onPress={() => router.push('/server-config')}
+                  className="min-h-12 flex-row items-center gap-3 rounded-md active:opacity-70">
+                  <Icon icon={ICONS.server} size={20} tone={server ? 'muted' : 'danger'} />
+                  <View className="flex-1">
+                    <Text variant="caption" tone="muted">
+                      Server
+                    </Text>
+                    <Text variant="small" tone={server ? 'secondary' : 'inherit'} className={server ? '' : 'text-field-error'} numberOfLines={1}>
+                      {server || 'Not set. Add one to sign in.'}
+                    </Text>
+                  </View>
+                  <Text variant="label" tone="link">
+                    Change
                   </Text>
-                  <Text variant="small" tone={server ? 'secondary' : 'inherit'} className={server ? '' : 'text-field-error'} numberOfLines={1}>
-                    {server || 'Not set. Add one to sign in.'}
-                  </Text>
-                </View>
-                <Text variant="label" tone="link">
-                  Change
-                </Text>
-              </Pressable>
-            </View>
+                </Pressable>
+              </View>
+            ) : null}
             <View className="rounded-xl border border-border bg-surface p-3 shadow-sm">
               <ThemeSwitcher />
             </View>
