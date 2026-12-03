@@ -56,7 +56,12 @@ export function WorkScreen({
 }) {
   const [chosen, setSection] = useState<Section>('offers');
   const section: Section = shiftsOnly ? 'shifts' : chosen;
-  const [jobsTab, setJobsTab] = useState<JobsTab>('reconfirmation_required');
+  const [jobsTab, setJobsTab] = useState<JobsTab>(JOB_TABS[0].value);
+  // Tapping a pill, even the current one, always opens its first sub tab.
+  const openSection = (next: Section) => {
+    setSection(next);
+    setJobsTab(JOB_TABS[0].value);
+  };
   const [query, setQuery] = useState('');
   const tab: JobStatus = section === 'jobs' ? jobsTab : 'offered';
   const { data, error, counts, refreshing, loadingMore, refresh, reload, loadMore } = useGuardJobs(tab, query);
@@ -85,7 +90,7 @@ export function WorkScreen({
       onRefresh={section === 'shifts' ? shifts.refresh : refresh}
       onEndReached={section === 'shifts' ? undefined : loadMore}>
       <View className="h-3" />
-      {shiftsOnly ? null : <FilterPills options={sections} value={section} onChange={setSection} />}
+      {shiftsOnly ? null : <FilterPills options={sections} value={section} onChange={openSection} />}
 
       {section === 'shifts' ? (
         <ShiftsPanel shifts={shifts} />
